@@ -1,3 +1,5 @@
+import time
+import logging
 from fastapi import FastAPI, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
@@ -10,7 +12,30 @@ from app.crud import (
 )
 
 
-Base.metadata.create_all(bind=engine)
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+def wait_for_db():
+    max_retries = 5
+    retry_delay = 2
+    
+    for attempt in range(max_retries):
+        try:
+            with engine.connect() as conn:
+                logger.info('Соединение с базой данных установлено')
+                return True
+        except Exception as e:
+            logger.warning(f'База данных ещё не готова (попытка {attempt + 1}/{max_retries}): {e})')
+            time.sleep(retry_delay)
+    
+    logger.error('Спустя множество попыток, не удалось подключиться к базе данных.')
+    return False
+
+if wait_for_db():
+    Base.metadata.create_all(bind=engine)
+    logger.info('Таблицы созданы успешно')
+else:
+    logger.error('Не удалось создать таблицы - база данных не доступна')
 
 app = FastAPI(title='Advertisement Service', version='1.0.0')
 

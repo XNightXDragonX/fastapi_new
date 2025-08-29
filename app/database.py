@@ -1,11 +1,18 @@
+import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.ext.declarative import declarative_base
+from dotenv import load_dotenv
 
 
-SQL_ALCHEMY_DATABSE_URL = 'postgresql://postgres:Fedia_38_2025@db:5432/advertisements'
+load_dotenv()
 
-engine = create_engine(SQL_ALCHEMY_DATABSE_URL)
+SQLALCHEMY_DATABASE_URL = os.getenv('DATABASE_URL')
+
+if not SQLALCHEMY_DATABASE_URL:
+    raise ValueError('Не задана DATABASE_URL!')
+
+engine = create_engine(SQLALCHEMY_DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()
